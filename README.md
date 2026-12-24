@@ -1,26 +1,36 @@
 # 🎪 EventHive — Event Booking API
 
-A RESTful API for discovering events and booking tickets, built with **Express 5 + TypeScript + PostgreSQL**. It supports two roles — **organizers** (create/manage events) and **attendees** (browse and book tickets) — with JWT-based authentication, seat-availability control, and a uniform JSON response envelope.
+> **A RESTful API for discovering events and booking tickets, built with Express 5 + TypeScript + PostgreSQL.**
+
+[![Live](https://img.shields.io/badge/Live-EventHive-8b5cf6?style=flat-square&logo=vercel)](https://event-hive-beige.vercel.app)
+![Express](https://img.shields.io/badge/Express-5.x-000000?style=flat-square&logo=express&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6?style=flat-square&logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169e1?style=flat-square&logo=postgresql&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+
+**🌐 Live:** <https://event-hive-beige.vercel.app>
+**🎥 Interview Video:** [Google Drive](https://drive.google.com/drive/folders/1VTXow_hLutT9UD5pYC8HffmsGztMVduJ?usp=drive_link)
 
 ---
 
 ## 📌 Table of Contents
 
 - [Overview](#-overview)
-- [Live Deployment](#-live-deployment)
-- [Interview Video](#-interview-video)
+- [Screenshot](#-screenshot)
+- [Features](#-features)
 - [Tech Stack](#-tech-stack)
-- [Setup Instructions](#-setup-instructions)
+- [Dependencies](#-dependencies)
+- [Live Deployment & Links](#-live-deployment--links)
+- [Setup Instructions (Local)](#-setup-instructions-local)
 - [Environment Variables](#-environment-variables)
 - [Project Structure](#-project-structure)
 - [Database Schema](#-database-schema)
 - [API Documentation](#-api-documentation)
-  - [Response Envelope](#response-envelope)
-  - [Authentication](#authentication)
-  - [Error Handling](#error-handling)
-  - [Auth Endpoints](#1-auth-endpoints)
-  - [Event Endpoints](#2-event-endpoints)
-  - [Booking Endpoints](#3-booking-endpoints)
+- [Endpoint Summary](#-endpoint-summary)
+- [Why These Technologies](#-why-these-technologies)
+- [Challenges Faced](#-challenges-faced)
+- [Challenges Solved](#-challenges-solved)
 - [Deployment (Vercel)](#-deployment-vercel)
 
 ---
@@ -33,6 +43,8 @@ EventHive is a backend service for an event ticketing platform. It exposes a ver
 - **Events** — organizers can create, update, and delete their own events; anyone can list/search and view a single event (with organizer details joined in).
 - **Bookings** — authenticated users book tickets for future events, view their booking history, and cancel bookings (seats are restored automatically).
 
+It supports two roles — **organizers** (create/manage events) and **attendees** (browse and book tickets) — with JWT-based authentication, seat-availability control, and a uniform JSON response envelope for every endpoint.
+
 Key behaviours implemented in the service layer:
 
 - Seat inventory is decremented atomically on booking and restored on cancellation.
@@ -42,21 +54,31 @@ Key behaviours implemented in the service layer:
 
 ---
 
-## 🌐 Live Deployment
+## 📸 Screenshot
 
-**Base URL:** `https://event-hive-beige.vercel.app`
+![EventHive API screenshot](./docs/screenshot.png)
 
-All endpoints below are relative to this base URL, e.g. `https://event-hive-beige.vercel.app/api/v1/events`.
+> A sample request against the live API — `GET /api/v1/events` returning the standard success envelope with event data.
+>
+> 💡 **To add your own:** capture a request from Postman / Thunder Client / Bruno (or your frontend), save it as `docs/screenshot.png`, and it will appear here automatically. Keep it around 1200px wide for a crisp render.
 
 ---
 
-## 🎥 Interview Video
+## ✨ Features
 
-<a href="https://drive.google.com/drive/folders/1VTXow_hLutT9UD5pYC8HffmsGztMVduJ?usp=drive_link">▶️ Watch the interview walkthrough (Google Drive)</a>
-
-Video link: <https://drive.google.com/drive/folders/1VTXow_hLutT9UD5pYC8HffmsGztMVduJ?usp=drive_link>
-
-> 📁 The video is hosted in a Google Drive folder. Open the folder and play the video — make sure the link is shared with *"Anyone with the link"* so viewers without access don't hit a permission wall.
+- **🔐 JWT Authentication** — signup & login, bcrypt password hashing (cost 10), signed access tokens with expiry.
+- **👥 Role-based Authorization** — two roles (`attendee`, `organizer`) with route-level guards: organizer-only event CRUD, public event browsing, and protected booking routes.
+- **🎪 Event Management** — organizers can create, partially update (`PATCH`), and delete their events; ownership is enforced at the service layer.
+- **🔍 Event Search & Discovery** — case-insensitive search across title and description, newest-first listing, single-event fetch with organizer details.
+- **🎟️ Ticket Booking** — book tickets for future events with automatic `total_price` calculation (`price × tickets`).
+- **💺 Atomic Seat Control** — `available_seats` is decremented with a conditional SQL update (`WHERE available_seats >= $1`), so overselling can never happen even under concurrent requests; cancellation restores the seats.
+- **🚫 Booking Rules** — blocks booking for past events, fully-booked events, and an organizer's own event.
+- **🧾 Booking History** — each user sees only their own bookings with nested event details, newest first.
+- **❌ Safe Cancellation** — cancel only your own, non-cancelled booking before the event starts; seats are returned automatically.
+- **🔒 Protected Deletes** — events with confirmed bookings cannot be deleted.
+- **📐 Uniform Response Envelope** — every success and error response follows the same `{ success, message, data }` shape.
+- **🗂️ Centralized Error Handling** — custom `AppError` + global error handler middleware with meaningful HTTP status codes (400/401/403/404/409/500).
+- **🗄️ Zero-config Database Bootstrap** — tables (`users`, `events`, `bookings`) with CHECK constraints are created automatically on boot — no migration tool needed.
 
 ---
 
@@ -74,7 +96,48 @@ Video link: <https://drive.google.com/drive/folders/1VTXow_hLutT9UD5pYC8HffmsGzt
 
 ---
 
-## 🚀 Setup Instructions
+## 📦 Dependencies
+
+### Runtime dependencies
+
+| Package            | Purpose                                                              |
+| ------------------ | -------------------------------------------------------------------- |
+| `express`          | Web framework — routing, middleware, HTTP handling (v5)              |
+| `pg`               | PostgreSQL client with a reusable connection pool                    |
+| `jsonwebtoken`     | Sign & verify JWT access tokens                                      |
+| `bcryptjs`         | Hash and compare passwords (pure-JS, no native build)                |
+| `dotenv`           | Load `.env` variables into `process.env`                             |
+| `cookie-parser`    | Parse cookies (available for cookie-based auth extension)            |
+| `tsup`             | Bundle `src/server.ts` → `dist/server.js` for production            |
+| `tsx`              | Instant TypeScript dev runner with watch mode                       |
+
+### Dev / type dependencies
+
+| Package            | Purpose                                            |
+| ------------------ | -------------------------------------------------- |
+| `typescript`       | Type checking & compile-time safety               |
+| `@types/express`   | Type definitions for Express 5                    |
+| `@types/pg`        | Type definitions for the `pg` driver               |
+| `@types/jsonwebtoken` | Type definitions for JWT                       |
+| `@types/cookie-parser` | Type definitions for cookie-parser            |
+| `@types/node`      | Type definitions for Node.js APIs                  |
+
+---
+
+## 🌍 Live Deployment & Links
+
+| Resource            | Link                                                                          |
+| ------------------- | ----------------------------------------------------------------------------- |
+| 🌐 **Live API**     | <https://event-hive-beige.vercel.app>                                        |
+| 📡 Base URL         | `https://event-hive-beige.vercel.app/api/v1`                                 |
+| 🎥 Interview Video  | <https://drive.google.com/drive/folders/1VTXow_hLutT9UD5pYC8HffmsGztMVduJ?usp=drive_link> |
+| 📄 `.env.example`   | [./.env.example](./.env.example)                                             |
+
+> All endpoints below are relative to the base URL, e.g. `https://event-hive-beige.vercel.app/api/v1/events`.
+
+---
+
+## 🚀 Setup Instructions (Local)
 
 ### Prerequisites
 
@@ -114,11 +177,11 @@ npm start       # node dist/server.js
 
 ### Available scripts
 
-| Script        | Description                                       |
-| ------------- | ------------------------------------------------- |
-| `npm run dev` | Start the server in watch mode with `tsx`         |
-| `npm run build` | Bundle the app for production into `dist/`        |
-| `npm start`   | Run the built production bundle                   |
+| Script          | Description                                     |
+| --------------- | ----------------------------------------------- |
+| `npm run dev`   | Start the server in watch mode with `tsx`       |
+| `npm run build` | Bundle the app for production into `dist/`      |
+| `npm start`     | Run the built production bundle                 |
 
 ---
 
@@ -169,6 +232,8 @@ src/
 └── utils/                    # AppError, sendResponse
 ```
 
+Each module follows the **controller → service → database** separation, keeping route handlers thin and business logic testable.
+
 ---
 
 ## 🗄 Database Schema
@@ -180,6 +245,8 @@ Tables are created automatically on boot (`CREATE TABLE IF NOT EXISTS`):
 **events** — `id`, `title`, `description`, `category`, `date` (timestamptz), `location`, `total_seats` (> 0), `available_seats` (0 … total_seats), `price` (≥ 0), `organizer_id → users.id`, `created_at`, `updated_at`
 
 **bookings** — `id`, `event_id → events.id` (CASCADE delete), `attendee_id → users.id`, `tickets_booked` (> 0), `total_price` (≥ 0), `status` (`confirmed` | `cancelled`), `created_at`, `updated_at`
+
+Data integrity is enforced at the database level with `CHECK` constraints and foreign keys, not just in application code.
 
 ---
 
@@ -440,7 +507,7 @@ Partially update an event. Only the event's owner organizer may update it. Send 
 | Field         | Type   |
 | ------------- | ------ |
 | `title`       | string |
-| `description` | string |
+| `description`  | string |
 | `category`    | string |
 | `date`        | string |
 | `location`    | string |
@@ -615,9 +682,60 @@ curl -X PATCH https://event-hive-beige.vercel.app/api/v1/bookings/5/cancel \
 
 ---
 
+## 🎯 Why These Technologies
+
+| Technology      | Why I chose it                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Express 5**   | Minimal, well-documented, and the standard for building REST APIs in Node. Version 5 brings native async error handling and better router semantics, which reduces boilerplate error code. |
+| **TypeScript**  | Catches bugs at compile time — wrong request payload shapes, null handling, and service-layer return types are all validated before the code ever runs. Makes the layered architecture safer to refactor. |
+| **PostgreSQL**  | A ticketing system is highly relational (users → events → bookings) and needs real transactional integrity. `CHECK` constraints, foreign keys, and atomic `UPDATE` statements let the database itself guarantee no overselling. |
+| **Neon (Serverless Postgres)** | Free tier, serverless scaling, and a simple connection string that works identically in local dev and on Vercel. |
+| **JWT**         | Stateless authentication — the API stays scalable without server-side sessions, and roles (`attendee`/`organizer`) travel inside the token for instant authorization checks. |
+| **bcryptjs**    | Industry-standard password hashing with a per-user salt; pure JS so it deploys anywhere without native build tools. |
+| **tsx + tsup**  | `tsx` gives instant hot-reload in development, while `tsup` bundles everything into a single `dist/server.js` for a fast, dependency-light Vercel deployment. |
+| **Vercel**      | Zero-config deploys from Git with free HTTPS, environment variable management, and first-class Node.js runtime support. |
+
+---
+
+## 🧗 Challenges Faced
+
+1. **Race condition on seat booking** — Initially seats were checked in JS and then updated in a separate query. Two concurrent requests could both read the same `available_seats` and oversell the event.
+2. **Vercel + PostgreSQL cold starts & connection limits** — Serverless functions create many short-lived instances; a naively created `Pool` per request exhausted Neon's connection limit and caused 500s.
+3. **Express 5 migration quirks** — Error handling for rejected async handlers and changed route-path syntax behaved differently from Express 4 tutorials/Stack Overflow answers.
+4. **TypeScript + ESM interop** — The project uses `"type": "module"`, and some CommonJS dependencies (`pg`, `bcryptjs`) needed a `createRequire` banner in the tsup build to avoid `require is not defined` errors at runtime.
+5. **Keeping `available_seats` consistent** — Updating `total_seats` from an organizer could push capacity below already-sold tickets, violating the DB `CHECK` constraint and returning an ugly 500.
+6. **Uniform error responses** — Validation errors, DB errors, and JWT errors were originally leaking different shapes (and sometimes raw stack traces) to the client.
+7. **Timezone-safe event dates** — Comparing event dates against "now" across serverless regions and `TIMESTAMPTZ` needed careful `Date` parsing to avoid rejecting valid future events.
+
+---
+
+## ✅ Challenges Solved
+
+1. **Atomic seat decrement** — Replaced the read-then-write approach with a single conditional update:
+   `UPDATE events SET available_seats = available_seats - $1 WHERE id = $2 AND available_seats >= $1` — if `rowCount === 0`, the booking is rejected with `400 Insufficient seats`. Overselling is now impossible, no matter how many requests arrive at once.
+2. **Single shared connection pool** — One module-level `pg Pool` is reused by every request, and the schema is created idempotently (`CREATE TABLE IF NOT EXISTS`) on boot, so no migration step or per-request connection spike is needed.
+3. **Centralized error handling** — Custom `AppError(status, message)` thrown from services is caught by a single `globalErrorHandler` middleware, so every failure returns the same `{ success: false, message }` envelope with the right HTTP status.
+4. **Layered architecture** — Controllers validate/parse input, services own the business rules, and routes only wire up auth guards. Ownership checks (e.g. only the event's organizer can update/delete it, only the booking's owner can cancel it) live in one place instead of being scattered.
+5. **Data integrity at the DB level** — `CHECK` constraints (`total_seats > 0`, `available_seats` between 0 and `total_seats`, `price >= 0`, valid `role`/`status` enums) plus FK `CASCADE` rules mean the database refuses invalid states even if application code has a bug.
+6. **Business-rule guards** — Bookings are blocked for past events, sold-out events, and an organizer's own event; events with confirmed bookings can't be deleted; re-cancelling returns `409`.
+7. **Clean production build** — `tsup` bundles to a single ESM file with a `createRequire` banner for CJS deps, and `vercel.json` routes all traffic to `dist/server.js`, making the deploy deterministic and fast.
+8. **Environment safety** — Typed config in `src/config/env.ts` validates required variables at startup, and `.env` is git-ignored with a documented `.env.example`.
+
+---
+
 ## ☁️ Deployment (Vercel)
 
 - `npm run build` bundles `src/server.ts` into `dist/server.js` with **tsup** (ESM, with a `createRequire` banner for CJS deps).
 - `vercel.json` builds `dist/server.js` with `@vercel/node` and routes **all** traffic (`/(.*)`) to it.
 - Set the environment variables from [`.env.example`](./.env.example) in the Vercel project settings (`PORT`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`).
 - The database schema is created automatically on the first request/boot, so no separate migration step is required.
+
+---
+
+## 📝 Suggested Repository Description
+
+For the GitHub repository *About* field (Settings → General → Description), you can use:
+
+```
+EventHive — Event Booking API | Express 5 + TypeScript + PostgreSQL | JWT auth, role-based access, atomic seat booking | Live: https://event-hive-beige.vercel.app
+```
