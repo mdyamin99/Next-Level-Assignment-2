@@ -734,8 +734,30 @@ curl -X PATCH https://event-hive-beige.vercel.app/api/v1/bookings/5/cancel \
 
 ## 📝 Suggested Repository Description
 
-For the GitHub repository *About* field (Settings → General → Description), you can use:
+For the GitHub repository *About* field (Settings → General → Description), pick one below — all are within GitHub's **350-character** limit.
+
+**Full-featured (recommended)**
+
+```
+EventHive — Event Booking API built with Express 5, TypeScript & PostgreSQL. JWT auth, role-based access (organizer/attendee), atomic seat booking, zero-config DB bootstrap. Live: https://event-hive-beige.vercel.app
+```
+
+**Short**
+
+```
+REST API for event discovery & ticket booking — Express 5 + TypeScript + PostgreSQL with JWT auth and atomic seat control.
+```
+
+**Compact (single line)**
 
 ```
 EventHive — Event Booking API | Express 5 + TypeScript + PostgreSQL | JWT auth, role-based access, atomic seat booking | Live: https://event-hive-beige.vercel.app
 ```
+
+**Tech-focused**
+
+```
+Production-ready event ticketing REST API: Express 5, TypeScript, PostgreSQL (Neon), JWT + bcrypt, atomic seat inventory, deployed on Vercel.
+```
+
+> 💡 **How to set it:** GitHub → your repository → **About** (right-hand sidebar) → **⚙ (edit)** → paste into *Description* → *Save*. You can also add up to 3 topics there (e.g. `express`, `typescript`, `postgresql`, `rest-api`, `jwt`).
